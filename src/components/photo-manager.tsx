@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useRouter } from '@tanstack/react-router'
 
 import { Notice, adminInput } from '#/components/admin-ui'
+import { ConfirmDialog } from '#/components/confirm-dialog'
 import { MAX_ALT_LENGTH, MAX_PHOTOS } from '#/lib/photo'
 import { photoForm } from '#/lib/resize-photo'
 import {
@@ -82,7 +83,6 @@ export function PhotoManager({
   }
 
   function remove(photo: Photo) {
-    if (!window.confirm('Delete this photo? This cannot be undone.')) return
     void run('Deleting…', () =>
       deleteProductPhoto({ data: { id: photo.id, productId } }),
     )
@@ -162,15 +162,29 @@ export function PhotoManager({
                       Move down
                     </button>
                   )}
-                  <button
-                    type="button"
-                    className="min-h-11 text-sm text-destructive underline underline-offset-4 disabled:opacity-40"
-                    disabled={busy !== null}
-                    onClick={() => remove(photo)}
-                    aria-label={`Delete photo ${index + 1}`}
+                  <ConfirmDialog
+                    title="Delete this photo?"
+                    description="It will be removed from the shop. This cannot be undone."
+                    confirmLabel="Delete photo"
+                    cancelLabel="Keep photo"
+                    onConfirm={() => remove(photo)}
+                    trigger={
+                      <button
+                        type="button"
+                        className="min-h-11 text-sm text-destructive underline underline-offset-4 disabled:opacity-40"
+                        disabled={busy !== null}
+                        aria-label={`Delete photo ${index + 1}`}
+                      >
+                        Delete
+                      </button>
+                    }
                   >
-                    Delete
-                  </button>
+                    <img
+                      src={`${photo.src}-${photo.widths[0]}.webp`}
+                      alt={photo.alt}
+                      className="mx-auto mt-4 h-40 max-w-full border border-lilac-line object-contain"
+                    />
+                  </ConfirmDialog>
                 </div>
               </div>
             </li>

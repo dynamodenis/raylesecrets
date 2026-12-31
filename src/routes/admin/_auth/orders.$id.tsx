@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-router'
 
 import { Notice, StatusBadge } from '#/components/admin-ui'
+import { ConfirmDialog } from '#/components/confirm-dialog'
 import { WhatsAppIcon } from '#/components/whatsapp'
 import {
   formatDateTime,
@@ -39,14 +40,6 @@ function OrderDetailPage() {
   const actions = orderActionsFor(order.status)
 
   async function run(action: OrderAction) {
-    if (
-      action === 'cancel' &&
-      !window.confirm(
-        `Cancel order ${order.orderNumber}? The items go back into stock. This cannot be undone.`,
-      )
-    ) {
-      return
-    }
     setError(null)
     setBusy(action)
     try {
@@ -147,23 +140,41 @@ function OrderDetailPage() {
               </p>
             ) : (
               <div className="mt-4 flex flex-col gap-3">
-                {actions.map((action) => (
-                  <button
-                    key={action}
-                    type="button"
-                    disabled={busy !== null}
-                    onClick={() => run(action)}
-                    className={`btn disabled:opacity-60 ${
-                      action === 'cancel'
-                        ? 'border-destructive/50 text-destructive hover:bg-destructive/5'
-                        : 'btn-primary'
-                    }`}
-                  >
-                    {busy === action
+                {actions.map((action) => {
+                  const label =
+                    busy === action
                       ? 'Working…'
-                      : orderTransitions[action].label}
-                  </button>
-                ))}
+                      : orderTransitions[action].label
+                  return action === 'cancel' ? (
+                    <ConfirmDialog
+                      key={action}
+                      title={`Cancel order ${order.orderNumber}?`}
+                      description="The items go back into stock. This cannot be undone."
+                      confirmLabel="Cancel order"
+                      cancelLabel="Keep order"
+                      onConfirm={() => void run(action)}
+                      trigger={
+                        <button
+                          type="button"
+                          disabled={busy !== null}
+                          className="btn border-destructive/50 text-destructive hover:bg-destructive/5 disabled:opacity-60"
+                        >
+                          {label}
+                        </button>
+                      }
+                    />
+                  ) : (
+                    <button
+                      key={action}
+                      type="button"
+                      disabled={busy !== null}
+                      onClick={() => void run(action)}
+                      className="btn btn-primary disabled:opacity-60"
+                    >
+                      {label}
+                    </button>
+                  )
+                })}
               </div>
             )}
             <div className="mt-4">
