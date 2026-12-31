@@ -24,6 +24,7 @@ import {
   passwordMatches,
   startAdminSession,
 } from '#/server/auth'
+import { loadProductPhotos } from '#/server/photos'
 import { allowRequest } from '#/server/rate-limit'
 
 import type { OrderStatus } from '#/lib/order'
@@ -273,11 +274,21 @@ export const listAdminProducts = createServerFn({ method: 'GET' }).handler(
 export const getAdminProduct = createServerFn({ method: 'GET' })
   .validator(z.object({ id: z.number().int().positive() }))
   .handler(
-    async ({ data }): Promise<(ProductInput & { slug: string }) | null> => {
+    async ({
+      data,
+    }): Promise<
+      | (ProductInput & {
+          slug: string
+          photos: Awaited<ReturnType<typeof loadProductPhotos>>
+        })
+      | null
+    > => {
       assertAdmin()
-      const row = (
-        await getDb().select().from(products).where(eq(products.id, data.id))
-      ).at(0)
+      const [rows, photos] = await Promise.all([
+        getDb().select().from(products).where(eq(products.id, data.id)),
+        loadProductPhotos(data.id),
+      ])
+      const row = rows.at(0)
       if (!row) return null
       return {
         id: row.id,
@@ -294,6 +305,7 @@ export const getAdminProduct = createServerFn({ method: 'GET' })
         bestResults: row.bestResults,
         ingredients: row.ingredients,
         caution: row.caution,
+        photos,
       }
     },
   )

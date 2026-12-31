@@ -17,6 +17,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AdminAuthRouteImport } from './routes/admin/_auth'
 import { Route as AdminLoginRouteImport } from './routes/admin/login'
 import { Route as OrdersTokenRouteImport } from './routes/orders/$token'
+import { Route as PhotosFileRouteImport } from './routes/photos.$file'
 import { Route as ProductsSlugRouteImport } from './routes/products/$slug'
 import { Route as AdminAuthIndexRouteImport } from './routes/admin/_auth/index'
 import { Route as AdminAuthSettingsRouteImport } from './routes/admin/_auth/settings'
@@ -64,6 +65,11 @@ const OrdersTokenRoute = OrdersTokenRouteImport.update({
   path: '/orders/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PhotosFileRoute = PhotosFileRouteImport.update({
+  id: '/photos/$file',
+  path: '/photos/$file',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProductsSlugRoute = ProductsSlugRouteImport.update({
   id: '/products/$slug',
   path: '/products/$slug',
@@ -104,6 +110,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminAuthRouteWithChildren
   '/admin/login': typeof AdminLoginRoute
   '/orders/$token': typeof OrdersTokenRoute
+  '/photos/$file': typeof PhotosFileRoute
   '/products/$slug': typeof ProductsSlugRoute
   '/admin/settings': typeof AdminAuthSettingsRoute
   '/admin/': typeof AdminAuthIndexRoute
@@ -119,6 +126,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/login': typeof AdminLoginRoute
   '/orders/$token': typeof OrdersTokenRoute
+  '/photos/$file': typeof PhotosFileRoute
   '/products/$slug': typeof ProductsSlugRoute
   '/admin/settings': typeof AdminAuthSettingsRoute
   '/admin': typeof AdminAuthIndexRoute
@@ -136,6 +144,7 @@ export interface FileRoutesById {
   '/admin/_auth': typeof AdminAuthRouteWithChildren
   '/admin/login': typeof AdminLoginRoute
   '/orders/$token': typeof OrdersTokenRoute
+  '/photos/$file': typeof PhotosFileRoute
   '/products/$slug': typeof ProductsSlugRoute
   '/admin/_auth/settings': typeof AdminAuthSettingsRoute
   '/admin/_auth/': typeof AdminAuthIndexRoute
@@ -154,6 +163,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/admin/login'
     | '/orders/$token'
+    | '/photos/$file'
     | '/products/$slug'
     | '/admin/settings'
     | '/admin/'
@@ -169,6 +179,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/admin/login'
     | '/orders/$token'
+    | '/photos/$file'
     | '/products/$slug'
     | '/admin/settings'
     | '/admin'
@@ -185,6 +196,7 @@ export interface FileRouteTypes {
     | '/admin/_auth'
     | '/admin/login'
     | '/orders/$token'
+    | '/photos/$file'
     | '/products/$slug'
     | '/admin/_auth/settings'
     | '/admin/_auth/'
@@ -202,6 +214,7 @@ export interface RootRouteChildren {
   AdminAuthRoute: typeof AdminAuthRouteWithChildren
   AdminLoginRoute: typeof AdminLoginRoute
   OrdersTokenRoute: typeof OrdersTokenRoute
+  PhotosFileRoute: typeof PhotosFileRoute
   ProductsSlugRoute: typeof ProductsSlugRoute
 }
 
@@ -261,6 +274,13 @@ declare module '@tanstack/react-router' {
       path: '/orders/$token'
       fullPath: '/orders/$token'
       preLoaderRoute: typeof OrdersTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/photos/$file': {
+      id: '/photos/$file'
+      path: '/photos/$file'
+      fullPath: '/photos/$file'
+      preLoaderRoute: typeof PhotosFileRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/products/$slug': {
@@ -337,6 +357,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminAuthRoute: AdminAuthRouteWithChildren,
   AdminLoginRoute: AdminLoginRoute,
   OrdersTokenRoute: OrdersTokenRoute,
+  PhotosFileRoute: PhotosFileRoute,
   ProductsSlugRoute: ProductsSlugRoute,
 }
 export const routeTree = rootRouteImport

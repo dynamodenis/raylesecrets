@@ -123,9 +123,8 @@ files in `drizzle/`. The next push to `main` applies them before deploying.
   migration to a throwaway database, so a broken one is caught before merging.
 - Run by hand (GitHub → Actions → Database migrations → Run workflow), it
   migrates the live database, and can also run the seed. The seed adds
-  products that are new in `src/data/catalog.ts` and refreshes product images
-  and size families; it does not touch prices, stock or text changed in the
-  admin.
+  products that are new in `src/data/catalog.ts` and refreshes size families;
+  it does not touch prices, stock, text or photos changed in the admin.
 
 ### Deploying from your own machine
 
@@ -146,7 +145,7 @@ Notes:
 | What | Where |
 |---|---|
 | M-PESA numbers, WhatsApp number, pickup points | Admin → Settings |
-| Prices, stock and product text | Admin → Products |
+| Prices, stock, product text and photos | Admin → Products |
 | Email and social links (dummy values for now) | `src/lib/site.ts` |
 | Starting catalogue, used only to fill an empty database | `src/data/catalog.ts` |
 | Colours and fonts | `src/styles.css` |
@@ -154,7 +153,18 @@ Notes:
 | Database tables | `src/db/schema.ts` |
 | Original artwork | `assets/brand/` |
 
-## Replacing images
+## Product photos
+
+Add, reorder, describe and delete photos in Admin → Products. The browser
+resizes them, and they are stored in the Cloudflare R2 bucket
+`raylesecret-images` (connected in `wrangler.jsonc`) and served from `/photos/`.
+
+Photos can only be added on the live site. A local copy has its own empty
+storage, so uploaded photos do not show there.
+
+The starting photos, logo and link previews are files in the code:
+
+## Replacing images in the code
 
 Put the new files in `assets/brand/`, adjust `scripts/prepare-images.mjs` if the
 file names changed, then run `pnpm images`. It writes web-sized files to `public/images/`.

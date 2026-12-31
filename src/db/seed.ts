@@ -1,7 +1,7 @@
 // Fills the database with the catalogue, the pickup point and the settings.
-// Safe to run more than once: it only adds what is missing. The exceptions are
-// product images and size families, which cannot be changed in the admin and
-// always follow src/data/catalog.ts. Run with: pnpm db:seed
+// Safe to run more than once: it only adds what is missing. The exception is
+// size families, which cannot be changed in the admin and always follow
+// src/data/catalog.ts. Run with: pnpm db:seed
 import { config } from 'dotenv'
 import { eq } from 'drizzle-orm'
 
@@ -28,29 +28,26 @@ let added = 0
       .values(values)
       .onConflictDoNothing({ target: products.slug })
       .returning({ id: products.id })
-    if (inserted.length > 0) added++
 
-    // Images and the size family cannot be changed in the admin, so the
-    // catalogue file is the source of truth: replace whatever the database
-    // holds for this product.
-    const [row] = await tx
-      .select({ id: products.id })
-      .from(products)
-      .where(eq(products.slug, product.slug))
-    await tx.batch([
-      tx
-        .update(products)
-        .set({ family: product.family })
-        .where(eq(products.id, row.id)),
-      tx.delete(productImages).where(eq(productImages.productId, row.id)),
-      tx.insert(productImages).values(
+    // Photos are managed in the admin, so only a new product gets them here.
+    const created = inserted.at(0)
+    if (created) {
+      added++
+      await tx.insert(productImages).values(
         images.map((image, sortOrder) => ({
           ...image,
-          productId: row.id,
+          productId: created.id,
           sortOrder,
         })),
-      ),
-    ])
+      )
+    }
+
+    // The size family cannot be changed in the admin, so the catalogue file
+    // decides it.
+    await tx
+      .update(products)
+      .set({ family: product.family })
+      .where(eq(products.slug, product.slug))
   }
 
   const existingPickup = await tx
@@ -73,6 +70,6 @@ let added = 0
 }
 
 console.log(
-  `Added ${added} new products (existing ones kept their details) and refreshed the product images and size families.`,
+  `Added ${added} new products (existing ones kept their details and photos) and refreshed the size families.`,
 )
 process.exit(0)

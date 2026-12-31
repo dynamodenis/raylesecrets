@@ -18,7 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       seed:
-        description: 'Also run the seed after migrating (adds new products, refreshes product images)'
+        description: 'Also run the seed after migrating (adds new products)'
         type: boolean
         default: false
 
