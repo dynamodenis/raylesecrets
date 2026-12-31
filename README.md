@@ -39,6 +39,16 @@ server afterwards. Run it again at any time to change the password. On the
 live host, set `ADMIN_PASSWORD_HASH` and `SESSION_SECRET` on the Cloudflare
 Pages project (see below).
 
+## Emails
+
+The owner gets an email (through resend.com) when a customer sends an M-PESA
+code, and when a sale takes a product down to 5 bottles or to none. The code is
+in `src/server/email.ts`. The settings are explained in `.env.example`; without
+them no emails are sent. Links to the admin are included once `SITE_URL` is set.
+
+Customers get no emails yet: Resend only delivers to the account's own address
+until a domain is verified.
+
 ## Going live on Cloudflare Pages
 
 The build targets Cloudflare Pages (`preset: 'cloudflare_pages'` in `vite.config.ts`).
@@ -66,6 +76,9 @@ Add these in GitHub: repository → Settings → Secrets and variables → Actio
 | Secret | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare dashboard → Workers & Pages → Account ID (right-hand side) |
 | Secret | `DATABASE_URL` | The Neon connection string, same as in `.env` |
 | Variable (optional) | `SITE_URL` | The public address, e.g. `https://raylesecret.co.ke`. Used in link previews and the sitemap. Without it the site uses whatever address it is visited on. |
+| Secret (optional) | `RESEND_API_KEY` | The API key from resend.com, same as in `.env` |
+| Secret (optional) | `ADMIN_EMAIL` | Where the owner's emails go, same as in `.env` |
+| Variable (optional) | `EMAIL_FROM` | The sender, same as in `.env` but without the quotes |
 
 With the GitHub CLI, from this folder (each command asks you to paste the value):
 
@@ -74,10 +87,13 @@ gh secret set CLOUDFLARE_API_TOKEN
 gh secret set CLOUDFLARE_ACCOUNT_ID
 gh secret set DATABASE_URL
 gh variable set SITE_URL          # optional
+gh secret set RESEND_API_KEY      # optional, for emails
+gh secret set ADMIN_EMAIL         # optional, for emails
+gh variable set EMAIL_FROM        # optional, for emails
 ```
 
-The workflow copies `DATABASE_URL` and `SITE_URL` to the Pages project on
-every deploy. To change one, update it in GitHub and run the Deploy workflow
+The workflow copies `DATABASE_URL`, `SITE_URL` and the email settings to the
+Pages project on every deploy. To change one, update it in GitHub and run the Deploy workflow
 again.
 
 The admin password hash and session secret are set directly on the Cloudflare
@@ -92,7 +108,7 @@ pnpm exec wrangler pages secret put SESSION_SECRET --project-name raylesecret
 Or add them in Cloudflare → Workers & Pages → raylesecret → Settings →
 Variables and Secrets. A change takes effect on the next deploy.
 
-After the first deploy the site is at `https://raylesecret.pages.dev`. To use
+After the first deploy the site is at `https://raylesecret-5b1.pages.dev`. To use
 your own domain, add it in Cloudflare → Workers & Pages → raylesecret →
 Custom domains, then set `SITE_URL` to it.
 

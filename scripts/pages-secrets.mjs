@@ -6,7 +6,7 @@ import { writeFileSync } from 'node:fs'
 // ADMIN_PASSWORD_HASH and SESSION_SECRET are not sent from here: they are set
 // directly on the Cloudflare Pages project (see the README).
 const required = ['DATABASE_URL']
-const optional = ['SITE_URL']
+const optional = ['SITE_URL', 'RESEND_API_KEY', 'EMAIL_FROM', 'ADMIN_EMAIL']
 
 const missing = required.filter((name) => !process.env[name])
 if (missing.length > 0) {

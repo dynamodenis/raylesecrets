@@ -9,6 +9,7 @@
   // adds the output folder; that copy is what `wrangler pages deploy` reads.
   //
   // Secrets (DATABASE_URL, ADMIN_PASSWORD_HASH, SESSION_SECRET, SITE_URL) are
-  // not kept here. The deploy workflow sends DATABASE_URL and SITE_URL to
-  // Cloudflare from GitHub; the other two are set directly on the Pages project.
+  // not kept here, and nor are the email settings (RESEND_API_KEY, EMAIL_FROM,
+  // ADMIN_EMAIL). ADMIN_PASSWORD_HASH and SESSION_SECRET are set directly on the
+  // Pages project; the deploy workflow sends the rest to Cloudflare from GitHub.
 }

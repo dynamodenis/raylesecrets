@@ -21,6 +21,7 @@ import {
   paymentMethods,
 } from '#/lib/order'
 import { site } from '#/lib/site'
+import { emailLowStock, emailPaymentSubmitted } from '#/server/email'
 import { allowRequest } from '#/server/rate-limit'
 
 import type { PaymentMethod } from '#/lib/order'
@@ -208,7 +209,8 @@ export const createOrder = createServerFn({ method: 'POST' })
       db
         .update(products)
         .set({ stock: sql`${products.stock} - ${line.quantity}` })
-        .where(eq(products.id, line.productId!)),
+        .where(eq(products.id, line.productId!))
+        .returning({ stock: products.stock }),
     )
     const saveOrder = db.insert(orders).values({
       orderNumber,
@@ -222,20 +224,22 @@ export const createOrder = createServerFn({ method: 'POST' })
       paymentMethod: data.paymentMethod,
       notes: data.notes || null,
     })
+    const fullName = (line: (typeof cart.lines)[number]) =>
+      line.sizeLabel ? `${line.name} (${line.sizeLabel})` : line.name
     const saveItems = db.insert(orderItems).values(
       cart.lines.map((line) => ({
         orderId: sql<number>`(select id from orders where access_token = ${token})`,
         productId: line.productId,
-        nameSnapshot: line.sizeLabel
-          ? `${line.name} (${line.sizeLabel})`
-          : line.name,
+        nameSnapshot: fullName(line),
         priceKesSnapshot: line.priceKes,
         quantity: line.quantity,
       })),
     )
 
+    let taken: Array<Array<{ stock: number }>>
     try {
-      await db.batch([saveOrder, saveItems, ...takeStock])
+      const [, , ...rest] = await db.batch([saveOrder, saveItems, ...takeStock])
+      taken = rest
     } catch (error) {
       // 23514 = a check rule failed, here the stock rule.
       if (pgErrorCode(error) === '23514') {
@@ -243,6 +247,18 @@ export const createOrder = createServerFn({ method: 'POST' })
       }
       throw error
     }
+
+    // Uses the stock the database reports after this sale, so two orders at the
+    // same moment can't both miss the point where it ran low.
+    await emailLowStock(
+      cart.lines.flatMap((line, index) =>
+        taken[index].map(({ stock }) => ({
+          name: fullName(line),
+          before: stock + line.quantity,
+          after: stock,
+        })),
+      ),
+    )
     return { ok: true, token }
   })
 
@@ -323,7 +339,16 @@ export const submitMpesaCode = createServerFn({ method: 'POST' })
     const db = getDb()
     const order = (
       await db
-        .select({ id: orders.id, status: orders.status })
+        .select({
+          id: orders.id,
+          status: orders.status,
+          orderNumber: orders.orderNumber,
+          customerName: orders.customerName,
+          phone: orders.phone,
+          totalKes: orders.totalKes,
+          paymentMethod: orders.paymentMethod,
+          mpesaCode: orders.mpesaCode,
+        })
         .from(orders)
         .where(eq(orders.accessToken, data.token))
     ).at(0)
@@ -356,6 +381,10 @@ export const submitMpesaCode = createServerFn({ method: 'POST' })
       if (pgErrorCode(error) === '23505')
         return { ok: false, message: usedMessage }
       throw error
+    }
+    // Sending the same code again is not news; a corrected code is.
+    if (order.mpesaCode !== code) {
+      await emailPaymentSubmitted({ ...order, mpesaCode: code })
     }
     return { ok: true }
   })
